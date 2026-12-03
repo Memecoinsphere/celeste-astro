@@ -1,0 +1,49 @@
+Céleste — licences des composants tiers
+
+1) astronomy-engine v2.1.19 (c) Don Cross — licence MIT — https://github.com/cosinekitty/astronomy
+
+Copyright (c) 2019-2023 Don Cross <cosinekitty@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+2) Données stellaires et constellations (skydata.js) dérivées de d3-celestial (c) 2015 Olaf Frohn — licence BSD-3 — https://github.com/ofrohn/d3-celestial (sources : Hipparcos, Yale Bright Star Catalog, IAU)
+
+Copyright (c) 2015, Olaf Frohn
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+3) Distances et types spectraux des étoiles (champ « extra » de skydata.js) : extraits de la base HYG v4.1 (c) David Nash / astronexus — licence Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) — https://github.com/astronexus/HYG-Database . Ce sous-ensemble dérivé est redistribué sous la même licence CC BY-SA 4.0.
+
+4) Prévisions météo : Open-Meteo.com (CC BY 4.0), interrogé en direct, aucune donnée embarquée.
+
+Tout le reste du code (app.js, style.css, index.html, sw.js) est original.
+
+5) satellite.min.js : satellite.js 6.0.2 — https://github.com/shashwatak/satellite-js — licence MIT.
+   The MIT License (MIT)
+   Copyright (c) 2013 Shashwat Kandadai and UCSC Jack Baskin School of Engineering
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+6) Éléments orbitaux et pays propriétaires (SATCAT) des satellites : CelesTrak (https://celestrak.org, Dr T.S. Kelso), téléchargés en direct par l'application (aucune donnée embarquée).
+
+7) Objets extrêmes (extreme.js) : coordonnées issues de la base SIMBAD (CDS, Strasbourg — « This research has made use of the SIMBAD database, operated at CDS, Strasbourg, France ») ; périodes et distances des pulsars : ATNF Pulsar Catalogue v2.6.1 (Manchester et al. 2005) ; distances, masses et descriptions : publications citées objet par objet. Textes français originaux.
+
+8) Catalogue de Messier (messier.js) : positions J2000, axes et angles de position issus d'OpenNGC (c) Mattia Verga — https://github.com/mattiaverga/OpenNGC — licence Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) ; ce sous-ensemble dérivé est redistribué sous la même licence CC BY-SA 4.0. Magnitudes visuelles, tailles apparentes et distances : SEDS Messier Database (H. Frommert, C. Kronberg) telles que reprises par Wikipédia « Messier object » / « Liste des objets de Messier » (CC BY-SA 4.0) ; magnitude retenue = médiane avec OpenNGC et d3-celestial (BSD-3, O. Frohn). Contrôle des positions : SIMBAD (CDS, Strasbourg). Noms et textes français : rédaction originale.
+
+8 bis) Ciel profond (deepsky.json, deepsky.json.gz) : NGC, IC et addendum d'OpenNGC (c) Mattia Verga — https://github.com/mattiaverga/OpenNGC — licence CC BY-SA 4.0 ; ce fichier dérivé (sélection, fusion des doublons, noms français) est redistribué sous la même licence CC BY-SA 4.0. Listes Caldwell et Herschel 400 : Wikipédia (« Caldwell catalogue », « Herschel 400 Catalogue », CC BY-SA 4.0). Calendrier du ciel : calculs astronomy-engine (MIT) ; liste des essaims d'étoiles filantes d'après le « Meteor Shower Calendar » de l'International Meteor Organization (IMO, données factuelles : longitudes solaires, ZHR, radiants).
+
+9) Contrôle de télescope (telescope.js, celeste_bridge.py) : code original. Protocoles implémentés d'après les documentations publiques : « NexStar Communication Protocol » (Celestron), « Meade Telescope Serial Command Protocol » (LX200), API ASCOM Alpaca (ASCOM Initiative) et protocole INDI 1.7. Aucun code tiers inclus ; pyserial (BSD-3, C. Liechti) est une dépendance facultative installée par l'utilisateur, non redistribuée.
