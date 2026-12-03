@@ -42,7 +42,10 @@ tasks.register('copyWebApp', Copy) {
         include 'index.html', 'style.css', 'icon.svg', 'manifest.webmanifest', 'LICENSES.txt'
         include 'app.js', 'photo.js', 'telescope.js', 'skydata.js', 'messier.js', 'extreme.js'
         include 'astronomy.browser.min.js', 'satellite.min.js', 'sw.js'
-        include 'deepsky.json.gz', 'deepsky.json'
+        // Seulement la version non compressée : l'empaqueteur Android traite « deepsky.json.gz »
+        // comme la forme compressée de « deepsky.json » et refuse les deux (ressource en double).
+        // L'application demande d'abord le .gz, reçoit 404, et prend le .json : même résultat.
+        include 'deepsky.json'
     }
     into layout.buildDirectory.dir("generated/webassets/web")
     doFirst {
