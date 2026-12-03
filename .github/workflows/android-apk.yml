@@ -1,0 +1,72 @@
+name: APK Céleste
+
+# Construit l'APK Android (l'application web est recopiée dans les assets par Gradle).
+# L'APK est déposé en artefact de l'exécution et attaché à la pré-publication « apk »,
+# ce qui donne un lien stable à ouvrir depuis le téléphone.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '*.js'
+      - '*.html'
+      - '*.css'
+      - '*.webmanifest'
+      - 'icon.svg'
+      - 'deepsky.json.gz'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: SDK Android
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compiler l'APK
+        run: gradle --project-dir android assembleDebug --no-daemon --stacktrace
+
+      - name: Renommer
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/celeste.apk"
+          ls -lh dist/
+
+      - name: Artefact de l'exécution
+        uses: actions/upload-artifact@v4
+        with:
+          name: celeste-apk
+          path: dist/celeste.apk
+          if-no-files-found: error
+
+      - name: Publication « apk » (lien stable pour le téléphone)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk
+          name: Céleste — dernier APK
+          body: |
+            APK de développement, reconstruit à chaque mise à jour de `main`.
+            Signé avec la clé de débogage : à l'installation, Android demande d'autoriser
+            les applications de source inconnue pour le navigateur qui télécharge le fichier.
+            Commit : ${{ github.sha }}
+          prerelease: true
+          files: dist/celeste.apk
