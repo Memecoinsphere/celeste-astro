@@ -1,0 +1,57 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'fr.celeste.astro'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "fr.celeste.astro"
+        minSdk 24
+        targetSdk 34
+        versionCode 17
+        versionName "17.0"
+    }
+
+    // AGP 8 ne génère plus BuildConfig par défaut ; MainActivity s'en sert (version, mode debug)
+    buildFeatures { buildConfig true }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug   // APK installable sans clé ; remplacez par votre clé pour publier
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // L'application web (racine du dépôt) est recopiée dans les assets à chaque compilation :
+    // un seul exemplaire des fichiers dans le dépôt, APK et site web toujours identiques.
+    sourceSets {
+        main { assets.srcDirs += ["${layout.buildDirectory.get().asFile}/generated/webassets"] }
+    }
+}
+
+def webRoot = file("${rootDir}/..")
+
+tasks.register('copyWebApp', Copy) {
+    description = "Copie l'application web de Céleste dans les assets de l'APK"
+    from(webRoot) {
+        include 'index.html', 'style.css', 'icon.svg', 'manifest.webmanifest', 'LICENSES.txt'
+        include 'app.js', 'photo.js', 'telescope.js', 'skydata.js', 'messier.js', 'extreme.js'
+        include 'astronomy.browser.min.js', 'satellite.min.js', 'sw.js'
+        include 'deepsky.json.gz', 'deepsky.json'
+    }
+    into layout.buildDirectory.dir("generated/webassets/web")
+    doFirst {
+        if (!new File(webRoot, 'index.html').exists())
+            throw new GradleException("index.html introuvable dans ${webRoot} : lancez la compilation depuis le dépôt complet.")
+    }
+}
+tasks.named('preBuild') { dependsOn 'copyWebApp' }
+
+// Aucune dépendance externe : les assets sont servis par MainActivity elle-même.
+// La compilation ne dépend donc que du SDK Android et d'AGP.
+dependencies { }
