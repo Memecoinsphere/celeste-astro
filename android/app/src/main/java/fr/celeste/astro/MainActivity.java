@@ -217,11 +217,12 @@ public class MainActivity extends Activity {
                 byte[] data = Base64.decode(b64, Base64.DEFAULT);
                 if (data == null || data.length == 0) return false;
                 if (name == null || name.isEmpty()) name = "celeste_" + System.currentTimeMillis() + ".jpg";
-                if (!name.toLowerCase().endsWith(".jpg")) name = name + ".jpg";
+                String low = name.toLowerCase();
+                if (!low.endsWith(".jpg") && !low.endsWith(".png")) { name = name + ".jpg"; low = name.toLowerCase(); }
 
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
-                v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                v.put(MediaStore.Images.Media.MIME_TYPE, low.endsWith(".png") ? "image/png" : "image/jpeg");
                 v.put(MediaStore.Images.Media.DATE_ADDED, System.currentTimeMillis() / 1000);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Celeste");
