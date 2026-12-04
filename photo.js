@@ -37,6 +37,7 @@ const P = {
   nvGain: 4,        // gain de l'aperçu « vision nocturne » si autoGain = false
   nvStack: 8,       // nombre d'images moyennées dans l'aperçu
   autoDl: false,    // télécharger aussi chaque photo au fur et à mesure
+  png: true,        // enregistrer sans perte (PNG) plutôt qu'en JPEG
   nv: false,        // vision nocturne de l'aperçu
 
   /* série en cours */
@@ -51,13 +52,13 @@ function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     ['n', 'expo', 'gap', 'gain', 'nvGain', 'nvStack'].forEach(k => { if (typeof s[k] === 'number' && isFinite(s[k])) P[k] = s[k]; });
-    ['autoGain', 'autoDl'].forEach(k => { if (typeof s[k] === 'boolean') P[k] = s[k]; });
+    ['autoGain', 'autoDl', 'png'].forEach(k => { if (typeof s[k] === 'boolean') P[k] = s[k]; });
     P.n = clamp(Math.round(P.n), 1, 500); P.expo = clamp(P.expo, 0.2, 120); P.gap = clamp(P.gap, 0, 600);
     P.gain = clamp(P.gain, 1, 32); P.nvGain = clamp(P.nvGain, 1, 32); P.nvStack = clamp(Math.round(P.nvStack), 1, 32);
   } catch (e) {}
 }
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ n: P.n, expo: P.expo, gap: P.gap, autoGain: P.autoGain, gain: P.gain, nvGain: P.nvGain, nvStack: P.nvStack, autoDl: P.autoDl })); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify({ n: P.n, expo: P.expo, gap: P.gap, autoGain: P.autoGain, gain: P.gain, nvGain: P.nvGain, nvStack: P.nvStack, autoDl: P.autoDl, png: P.png })); } catch (e) {}
 }
 
 /* ---------- caméra ---------- */
@@ -79,6 +80,11 @@ function applyManual(on) {
     if (c.whiteBalanceMode && c.whiteBalanceMode.indexOf('manual') >= 0) adv.push({ whiteBalanceMode: 'manual' });
     // cadence basse : chaque image intègre plus longtemps (gros gain réel sur les capteurs de téléphone)
     if (c.frameRate && c.frameRate.min) { const f = clamp(c.frameRate.min, 5, 15); adv.push({ frameRate: { ideal: f, max: Math.max(f, 15) } }); got.push(Math.round(f) + ' i/s'); }
+    // définition maximale que le flux vidéo accepte (bien plus basse que le capteur, voir le README)
+    if (c.width && c.width.max && c.height && c.height.max) {
+      adv.push({ width: { ideal: c.width.max }, height: { ideal: c.height.max } });
+      got.push(c.width.max + '×' + c.height.max);
+    }
   } else {
     if (c.exposureMode && c.exposureMode.indexOf('continuous') >= 0) adv.push({ exposureMode: 'continuous' });
     if (c.focusMode && c.focusMode.indexOf('continuous') >= 0) adv.push({ focusMode: 'continuous' });
@@ -94,10 +100,13 @@ function applyManual(on) {
 function buf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function ctx2(c, read) { return c.getContext('2d', read ? { willReadFrequently: true } : undefined); }
 
+/* Pleine résolution du flux : on ne réduit que si l'image dépasse le garde-fou mémoire
+   (trois tampons de cette taille coexistent ; au-delà, le navigateur du téléphone s'effondre). */
+const MAXPIX = 16e6;
 function sizeFromVideo() {
   const v = videoEl(), w = v && v.videoWidth || 0, h = v && v.videoHeight || 0;
   if (!w || !h) return null;
-  const k = Math.min(1, 1920 / Math.max(w, h)); // au plus 1920 px de côté (mémoire et vitesse)
+  const k = Math.min(1, Math.sqrt(MAXPIX / (w * h)));
   return { w: Math.max(2, Math.round(w * k)), h: Math.max(2, Math.round(h * k)) };
 }
 
@@ -200,9 +209,9 @@ function startLoop() {
 }
 
 /* ---------- une photo ---------- */
-function fileName(d, expo) {
+function fileName(d, expo, ext) {
   return 'celeste_' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '_' +
-    pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '_' + String(expo).replace('.', ',') + 's.jpg';
+    pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '_' + String(expo).replace('.', ',') + 's.' + (ext || 'jpg');
 }
 function finishShot() {
   if (!P.acc || !P.frames) { toast('Aucune image reçue de la caméra', 4000); return Promise.resolve(false); }
@@ -211,13 +220,15 @@ function finishShot() {
   const g = P.autoGain ? autoGainFor(lum) : P.gain;
   P.gainCur = g;
   blitGain(P.acc, P.out, g, 0, 0, P.vw, P.vh);
-  const name = fileName(new Date(), P.expo), frames = P.frames;
+  const png = P.png;
+  const name = fileName(new Date(), P.expo, png ? 'png' : 'jpg'), frames = P.frames;
   P.acc = null; P.frames = 0;
   return new Promise(res => {
+    // PNG = sans perte (aucun artefact de compression sur un ciel sombre), mais fichiers lourds
     P.out.toBlob(b => {
       if (!b) { res(false); return; }
       keep(b, name, frames).then(() => res(true));
-    }, 'image/jpeg', 0.92);
+    }, png ? 'image/png' : 'image/jpeg', png ? undefined : 0.95);
   });
 }
 
@@ -347,7 +358,7 @@ function saveAll() {
     };
     step(); return;
   }
-  const files = pend.map(s => new File([s.blob], s.name, { type: 'image/jpeg' }));
+  const files = pend.map(s => new File([s.blob], s.name, { type: s.blob.type || 'image/jpeg' }));
   if (navigator.canShare && navigator.share && navigator.canShare({ files: files.slice(0, 1) })) {
     const batch = files.slice(0, 20); // les feuilles de partage refusent les très gros lots
     navigator.share({ files: batch, title: 'Céleste — photos du ciel' })
@@ -395,7 +406,9 @@ function renderSheet() {
     <p class="ph-tot">Durée totale de la série : <b>${dur(totalSec())}</b></p>
     <label class="ph-ck"><input type="checkbox" id="phAuto" ${P.autoGain ? 'checked' : ''}> Luminosité automatique</label>
     ${P.autoGain ? '' : `<div class="ph-f"><label for="phGain">Gain (luminosité)</label><div class="ph-in"><input id="phGain" type="range" min="1" max="32" step="0.5" value="${P.gain}"><b id="phGainVal">×${P.gain}</b></div></div>`}
+    <label class="ph-ck"><input type="checkbox" id="phPng" ${P.png ? 'checked' : ''}> Enregistrer sans perte (PNG) — fichiers plus lourds</label>
     <label class="ph-ck"><input type="checkbox" id="phDl" ${P.autoDl ? 'checked' : ''}> Télécharger aussi chaque photo au fur et à mesure</label>
+    <p class="fine">Définition : <b>${P.vw ? P.vw + ' × ' + P.vh + ' (' + (P.vw * P.vh / 1e6).toFixed(1) + ' Mpx)' : 'inconnue tant que la caméra n\'a pas démarré'}</b>. C'est le maximum que le navigateur accepte de sortir du flux vidéo — très en deçà des mégapixels du capteur, qui ne sont accessibles qu'à l'application Appareil photo du téléphone. Aucun navigateur ne donne de RAW.</p>
     <div class="ph-act"><button class="btn accent" id="phStart" ${camOn() ? '' : 'disabled'}>● Lancer la série</button></div>
     ${camOn() ? '' : '<p class="fine">Le mode caméra doit être actif : touchez « Caméra » puis revenez ici.</p>'}
     `}
@@ -418,6 +431,7 @@ function renderSheet() {
   on('phClear', 'onclick', clearShots);
   on('phAuto', 'onchange', e => { P.autoGain = e.target.checked; save(); renderSheet(); });
   on('phDl', 'onchange', e => { P.autoDl = e.target.checked; save(); });
+  on('phPng', 'onchange', e => { P.png = e.target.checked; save(); });
   const numIn = (id, k, lo, hi, round) => on(id, 'onchange', e => {
     let v = parseFloat(String(e.target.value).replace(',', '.'));
     if (!isFinite(v)) v = P[k];
@@ -477,7 +491,7 @@ function bind() {
 
 window.CELESTE_PHOTO = {
   open, close, isOpen, openWithCamera, toggle, start, stop, saveAll, nvSet, renderSheet,
-  state: () => ({ nv: P.nv, run: P.run, shot: P.shot, n: P.n, expo: P.expo, gap: P.gap, phase: P.phase, frames: P.frames, shots: P.shots.length, pending: P.shots.filter(s => s.blob).length, gallery: P.nat, bytes: P.bytes, gain: P.gainCur, auto: P.autoGain, manual: P.manual, native: !!Native(), total: totalSec(), err: P.err }),
+  state: () => ({ nv: P.nv, run: P.run, shot: P.shot, n: P.n, expo: P.expo, gap: P.gap, phase: P.phase, frames: P.frames, shots: P.shots.length, w: P.vw, h: P.vh, mpx: +(P.vw * P.vh / 1e6).toFixed(2), png: P.png, pending: P.shots.filter(s => s.blob).length, gallery: P.nat, bytes: P.bytes, gain: P.gainCur, auto: P.autoGain, manual: P.manual, native: !!Native(), total: totalSec(), err: P.err }),
   /* exposé pour les tests : fonctions pures */
   _f: { fileName, coverRect, autoGainFor, totalSec, dur, load, save }
 };
